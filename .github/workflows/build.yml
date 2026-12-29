@@ -54,8 +54,7 @@ jobs:
         run: flutter test
 
       - name: Build APK (install on phone)
-        # Phones only: arm64 and 32-bit arm. The x86_64 part (emulators, a few tablets) made the build slower and the APK bigger.
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+        run: flutter build apk --release
 
       - name: Build AAB (Play Store)
         run: flutter build appbundle --release
