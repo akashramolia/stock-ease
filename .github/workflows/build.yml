@@ -1,12 +1,14 @@
 name: Build StockEase
 
+# Checks run on every push to main. The APK and App Bundle are built only when Akash asks
+# (29 Dec 2026): Actions tab > Run workflow.
 on:
   push:
     branches: [main]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
-# A newer push stops the build it replaces.
+# A newer push stops the run it replaces.
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -28,16 +30,6 @@ jobs:
           channel: stable
           cache: true
 
-      # Gradle's downloads are kept between runs (the android folder is made fresh each run,
-      # so setup-java's own Gradle cache can't be used here).
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
-          restore-keys: gradle-${{ runner.os }}-
-
       - name: Create Android project files
         run: flutter create --org com.akash --project-name stock_ease --platforms android .
 
@@ -53,18 +45,23 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      # Only on Run workflow, not on pushes.
       - name: Build APK (install on phone)
+        if: github.event_name == 'workflow_dispatch'
         run: flutter build apk --release
 
       - name: Build AAB (Play Store)
+        if: github.event_name == 'workflow_dispatch'
         run: flutter build appbundle --release
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: StockEase-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: StockEase-AAB
           path: build/app/outputs/bundle/release/app-release.aab
